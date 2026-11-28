@@ -165,6 +165,12 @@ CLAUDE_API_KEY=
 OPENAI_API_KEY=
 ```
 
+For the frontend, create `Client/.env` from `Client/.env.example`. The default
+`VITE_API_URL=/api` uses the frontend's localhost origin and Vite proxies API
+and Socket.IO requests to `http://localhost:5000`. To use a public backend,
+set `VITE_API_URL` to its API URL, for example `https://your-backend.example/api`.
+The same setting is used for HTTP and Socket.IO connections.
+
 ---
 
 # Running the Application

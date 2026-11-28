@@ -11,6 +11,8 @@ export const API_URL = (
     : "/api"
 ).replace(/\/+$/, "");
 
+export const SOCKET_URL = new URL(API_URL, window.location.origin).origin;
+
 export const api = axios.create({
   baseURL: API_URL,
 });

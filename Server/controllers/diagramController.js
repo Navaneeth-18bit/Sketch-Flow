@@ -1,4 +1,3 @@
-const axios = require("axios");
 const { analyzeAndExplainDiagram, improveDiagram, chatWithDiagram } = require("../utils/gemini");
 const { logger } = require("../utils/logger");
 const { supabase } = require("../utils/supabase");
@@ -79,23 +78,6 @@ const improveDiagramHandler = async (req, res, next) => {
   }
 };
 
-const generateDiagramHandler = async (req, res, next) => {
-  try {
-    const { mermaidCode } = req.body;
-    if (!mermaidCode) {
-      return res.status(400).json({ error: "Mermaid code is required" });
-    }
-
-    // Use mermaid.live's API or a similar rendering service
-    const encodedMermaid = Buffer.from(mermaidCode).toString("base64");
-    const imageUrl = `https://mermaid.ink/img/${encodedMermaid}`;
-
-    res.json({ imageUrl });
-  } catch (error) {
-    next(error);
-  }
-};
-
 const explainDiagramHandler = async (req, res, next) => {
   // Keeping this for backwards compatibility, though analyzeDiagramHandler now inherently returns explanation
   try {
@@ -167,7 +149,6 @@ const getRecentAnalyzedDiagrams = async (req, res, next) => {
 module.exports = {
   analyzeDiagramHandler,
   improveDiagramHandler,
-  generateDiagramHandler,
   explainDiagramHandler,
   chatWithDiagramHandler,
   getRecentAnalyzedDiagrams,

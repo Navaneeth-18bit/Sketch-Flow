@@ -1,11 +1,12 @@
-const admin = require("firebase-admin");
+const { cert, initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 
-const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+const serviceAccount = require("../firebase_service_account.json");
 
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
+const app = initializeApp({
+  credential: cert(serviceAccount),
 });
 
-const auth = admin.auth();
+const auth = getAuth(app);
 
 module.exports = { auth };

@@ -1,3 +1,4 @@
 .docker-compose.yml
 .package-lock.json
 .packagage.json
+Client/.env.example

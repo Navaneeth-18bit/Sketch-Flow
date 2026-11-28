@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Send, X, Loader2 } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { ChatMessage, DiagramData } from '../types';
+import { SOCKET_URL } from '../utils/api';
 
 interface DiagramChatWidgetProps {
   diagramData: DiagramData;
@@ -17,7 +18,7 @@ const DiagramChatWidget: React.FC<DiagramChatWidgetProps> = ({ diagramData, onCl
 
   useEffect(() => {
     // Connect to WebSocket server
-    socketRef.current = io(import.meta.env.VITE_WS_URL);
+    socketRef.current = io(SOCKET_URL);
 
     // Join diagram-specific chat room
     socketRef.current.emit('join_diagram_chat', diagramData.mermaidCode.slice(0, 20)); // Use a unique id

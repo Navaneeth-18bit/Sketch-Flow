@@ -53,27 +53,6 @@ paths:
                 type: object
                 properties:
                   mermaidCode: { type: string }
-  /api/generate-diagram:
-    post:
-      summary: Generate an image from mermaid code
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                mermaidCode: { type: string }
-      responses:
-        200:
-          description: Generation successful
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  imageUrl: { type: string }
   /api/explain-diagram:
     post:
       summary: Get a detailed technical explanation of a diagram
