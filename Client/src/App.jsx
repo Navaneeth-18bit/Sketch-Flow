@@ -6,7 +6,7 @@ import Login from "./components/login.tsx";
 import { ThemeContext } from "./contexts/ThemeContext.jsx";
 import { auth } from "./utils/firebase";
 import { onIdTokenChanged } from "firebase/auth";
-import axios from "axios";
+import { api, getAuthHeaders } from "./utils/api";
 import RecentSessionsSidebar from "./components/RecentSessionsSidebar.tsx";
 import { MessageCircle, X } from "lucide-react";
 import Tooltip from "./components/Tooltip";
@@ -31,12 +31,13 @@ function App() {
 
   const handleNewSession = async () => {
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) return;
-      const res = await axios.post(`${import.meta.env.VITE_API_URL}/sessions/create`, {
+      const headers = await getAuthHeaders();
+      if (!headers) return;
+
+      const res = await api.post("/sessions/create", {
         title: `Session ${new Date().toLocaleDateString()}`
       }, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers
       });
       const newId = res.data.session_id;
       setActiveSessionId(newId);
@@ -48,10 +49,11 @@ function App() {
 
   const fetchRecentDiagrams = async () => {
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) return;
-      const res = await axios.get(`${import.meta.env.VITE_API_URL}/recent`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const headers = await getAuthHeaders();
+      if (!headers) return;
+
+      const res = await api.get("/recent", {
+        headers
       });
       setRecentDiagrams(res.data);
     } catch (error) {

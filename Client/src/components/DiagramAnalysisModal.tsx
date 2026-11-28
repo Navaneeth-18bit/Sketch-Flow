@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Download, Loader2, PlayCircle, Sparkles, Copy, Check } from 'lucide-react';
 import mermaid from 'mermaid';
-import axios from 'axios';
-import { auth } from '../utils/firebase';
+import { api, requireAuthHeaders } from '../utils/api';
 import { DiagramData } from '../types';
 
 interface DiagramAnalysisModalProps {
@@ -69,12 +68,8 @@ const DiagramAnalysisModal: React.FC<DiagramAnalysisModalProps> = ({
       formData.append("mermaidCode", currentData.mermaidCode);
       formData.append("prompt", finalPrompt);
 
-      const token = await auth.currentUser?.getIdToken();
-      const response = await axios.post(`${import.meta.env.VITE_API_URL}/improve-diagram`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-          Authorization: `Bearer ${token}`
-        }
+      const response = await api.post('/improve-diagram', formData, {
+        headers: await requireAuthHeaders()
       });
       setCurrentData({
         ...currentData,

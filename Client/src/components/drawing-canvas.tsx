@@ -34,11 +34,11 @@ import { useRef, useState, useEffect, useMemo, forwardRef, useImperativeHandle }
 import { v4 as uuidv4 } from "uuid";
 
 import { ACTIONS } from "../constants";
-import { auth } from "../utils/firebase";
+
 import Tooltip from "./Tooltip";
 import DiagramAnalysisModal from "./DiagramAnalysisModal";
 import { DiagramData } from "../types";
-import axios from "axios";
+import { api, getAuthHeaders, requireAuthHeaders } from "../utils/api";
 import { getBoundingBox, renderToOffscreenCanvas } from "../utils/canvasUtils";
 import PagesSidebar from "./PagesSidebar";
 
@@ -663,10 +663,11 @@ const DrawingCanvas = forwardRef((props: CanvasProps, ref) => {
 
     const loadSessionStrokes = async () => {
       try {
-        const token = await auth.currentUser?.getIdToken();
-        if (!token) return;
-        const res = await axios.get(`${import.meta.env.VITE_API_URL}/sessions/${activeSessionId}/strokes`, {
-          headers: { Authorization: `Bearer ${token}` }
+        const headers = await getAuthHeaders();
+        if (!headers) return;
+
+        const res = await api.get(`/sessions/${activeSessionId}/strokes`, {
+          headers
         });
 
         if (res.data && res.data.stroke_data) {
@@ -706,15 +707,16 @@ const DrawingCanvas = forwardRef((props: CanvasProps, ref) => {
 
     const timer = setTimeout(async () => {
       try {
-        const token = await auth.currentUser?.getIdToken();
-        if (!token) return;
-        await axios.post(`${import.meta.env.VITE_API_URL}/sessions/${activeSessionId}/strokes`, {
+        const headers = await getAuthHeaders();
+        if (!headers) return;
+
+        await api.post(`/sessions/${activeSessionId}/strokes`, {
           strokeData: {
             rectangles, circles, arrows, scribbles, textboxes,
             triangles, diamonds, pentagons, hexagons, ellipses, beziers, connectors, speechBubbles, stars, parallelograms, images
           }
         }, {
-          headers: { Authorization: `Bearer ${token}` }
+          headers
         });
       } catch (err) {
         console.error("Failed to auto-save strokes:", err);
@@ -1577,10 +1579,10 @@ const DrawingCanvas = forwardRef((props: CanvasProps, ref) => {
       // 0. Get or create a session
       let currentSessionId = activeSessionId || localStorage.getItem('current_session_id');
       if (!currentSessionId) {
-        const sessionRes = await axios.post(`${import.meta.env.VITE_API_URL}/sessions/create`, {
+        const sessionRes = await api.post("/sessions/create", {
           title: `Session ${new Date().toLocaleDateString()}`
         }, {
-          headers: { Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` }
+          headers: await requireAuthHeaders()
         });
         currentSessionId = sessionRes.data.session_id;
         localStorage.setItem('current_session_id', currentSessionId!);
@@ -1622,14 +1624,9 @@ const DrawingCanvas = forwardRef((props: CanvasProps, ref) => {
         parallelograms: elementsToAnalyze.filter(e => e.type === 'parallelogram')
       }));
 
-      const token = await auth.currentUser?.getIdToken();
-
       // 1. Analyze Diagram (gets both mermaid code and explanation)
-      const analyzeRes = await axios.post(`${import.meta.env.VITE_API_URL}/analyze-diagram`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-          Authorization: `Bearer ${token}`
-        }
+      const analyzeRes = await api.post("/analyze-diagram", formData, {
+        headers: await requireAuthHeaders()
       });
       const { mermaidCode, explanation } = analyzeRes.data;
 

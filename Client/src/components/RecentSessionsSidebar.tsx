@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import { api, getAuthHeaders } from "../utils/api";
 import { MessageSquarePlus, MessageSquare, ChevronLeft, ChevronRight } from "lucide-react";
-import { auth } from "../utils/firebase";
 
 interface Session {
     session_id: string;
@@ -29,10 +28,11 @@ export default function RecentSessionsSidebar({
 
     const fetchSessions = async () => {
         try {
-            const token = await auth.currentUser?.getIdToken();
-            if (!token) return;
-            const res = await axios.get(`${import.meta.env.VITE_API_URL}/sessions/list`, {
-                headers: { Authorization: `Bearer ${token}` }
+            const headers = await getAuthHeaders();
+            if (!headers) return;
+
+            const res = await api.get("/sessions/list", {
+                headers
             });
             setSessions(res.data);
         } catch (error) {

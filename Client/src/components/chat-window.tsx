@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useContext } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ThemeContext } from "../contexts/ThemeContext.jsx";
+import { api } from "../utils/api";
 
 type Message = {
   id: string;
@@ -58,16 +59,13 @@ const ChatWindow: React.FC<{ activeSessionId?: string | null }> = ({ activeSessi
         return;
       }
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/chat/${activeSessionId}`);
-        if (response.ok) {
-          const data = await response.json();
-          const loadedMessages: Message[] = data.map((msg: any) => ({
-            id: msg.id,
-            role: msg.role as 'user' | 'assistant',
-            content: msg.content,
-          }));
-          setMessages(loadedMessages);
-        }
+        const { data } = await api.get(`/chat/${activeSessionId}`);
+        const loadedMessages: Message[] = data.map((msg: any) => ({
+          id: msg.id,
+          role: msg.role as 'user' | 'assistant',
+          content: msg.content,
+        }));
+        setMessages(loadedMessages);
       } catch (error) {
         console.error("Failed to fetch chat history:", error);
       }
@@ -122,19 +120,11 @@ const ChatWindow: React.FC<{ activeSessionId?: string | null }> = ({ activeSessi
         parts: [{ text: msg.content }]
       }));
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: userMessage.content,
-          history: history, // Sending history to enable "memory"
-          sessionId: activeSessionId
-        }),
+      const { data } = await api.post("/chat", {
+        message: userMessage.content,
+        history: history, // Sending history to enable "memory"
+        sessionId: activeSessionId
       });
-
-      const data = await response.json();
 
       const aiMessage: Message = {
         id: Date.now().toString(),

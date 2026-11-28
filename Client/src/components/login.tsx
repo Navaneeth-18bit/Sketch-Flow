@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import { api } from '../utils/api';
 import { auth, googleProvider } from '../utils/firebase';
 import { supabase } from '../utils/supabase';
 import {
@@ -41,7 +41,7 @@ const Login: React.FC = () => {
 
     const finalizeUserSetup = async (user: any, selectedRole: string) => {
         // 1. Set custom role claim in Firebase via backend
-        await axios.post(`${import.meta.env.VITE_API_URL}/admin/set-initial-role`, {
+        await api.post('/admin/set-initial-role', {
             uid: user.uid,
             role: selectedRole
         });
