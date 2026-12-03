@@ -21,3 +21,6 @@ SketchFlow is an AI-powered interactive teaching platform that transforms rough 
 ## Objective
 
 To bridge the gap between traditional teaching methods and AI-powered digital learning through an intuitive and intelligent visual workspace.
+
+<img width="1667" height="771" alt="image" src="https://github.com/user-attachments/assets/676d66ba-1394-48e6-ae0e-8ed770c634cb" />
+
