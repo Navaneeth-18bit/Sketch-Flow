@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 
 export const ThemeContext = createContext({
   theme: "light",
@@ -24,7 +24,9 @@ export const ThemeProvider = ({ children }) => {
     }
     try {
       localStorage.setItem("theme", theme);
-    } catch { }
+    } catch {
+      // Ignore storage access errors (private mode / blocked storage).
+    }
   }, [theme]);
 
   const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));

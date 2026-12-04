@@ -164,8 +164,8 @@ const DrawingCanvas = forwardRef((props: CanvasProps, ref) => {
     null,
   );
   const containerRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<any>();
-  const transformerRef = useRef<any>();
+  const stageRef = useRef<any>(null);
+  const transformerRef = useRef<any>(null);
   const isInitialLoad = useRef(true);
   const internalClipboard = useRef<any[]>([]);
 

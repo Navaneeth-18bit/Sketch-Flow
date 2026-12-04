@@ -1,4 +1,4 @@
-import React, { useContext, useState, useRef, useEffect } from "react";
+import { useContext, useState, useRef, useEffect } from "react";
 import Navbar from "./components/navbar.tsx";
 import Canvas from "./components/drawing-canvas.tsx";
 import ChatWindow from "./components/chat-window.tsx";
@@ -12,7 +12,7 @@ import { MessageCircle, X } from "lucide-react";
 import Tooltip from "./components/Tooltip";
 
 function App() {
-  const { isDark } = useContext(ThemeContext);
+  useContext(ThemeContext);
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
