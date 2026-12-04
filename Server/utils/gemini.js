@@ -1,9 +1,43 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const FALLBACK_GEMINI_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest";
+
+const getModel = (modelName = GEMINI_MODEL) => genAI.getGenerativeModel({ model: modelName });
+
+const generateWithFallback = async (promptOrParts) => {
+  const models = [GEMINI_MODEL, FALLBACK_GEMINI_MODEL].filter((m, i, arr) => m && arr.indexOf(m) === i);
+  let lastError;
+  for (const modelName of models) {
+    try {
+      const model = getModel(modelName);
+      const result = await model.generateContent(promptOrParts);
+      return result.response.text();
+    } catch (error) {
+      lastError = error;
+      const status = error?.status || error?.statusCode;
+      if (status && status !== 503 && status !== 429) throw error;
+    }
+  }
+  throw lastError;
+};
+
+const parseJsonResponse = (text) => {
+  const cleaned = String(text || "")
+    .replace(/```json/gi, "")
+    .replace(/```/g, "")
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (error) {
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw new Error("Invalid response format from AI");
+  }
+};
 
 const analyzeAndExplainDiagram = async (imageBuffer, mimeType) => {
-  const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite-preview" });
 
   const prompt = `Analyze the provided image which may contain diagrams, handwritten text, annotations, or mathematical equations.
   Generate:
@@ -34,15 +68,9 @@ const analyzeAndExplainDiagram = async (imageBuffer, mimeType) => {
     },
   };
 
-  const result = await model.generateContent([prompt, imagePart]);
-  const response = await result.response;
-  let text = response.text();
-
-  // Handle potential JSON formatting issues
-  text = text.replace(/```json/gi, "").replace(/```/g, "").trim();
-
+  const text = await generateWithFallback([prompt, imagePart]);
   try {
-    return JSON.parse(text);
+    return parseJsonResponse(text);
   } catch (error) {
     console.error("Failed to parse JSON from AI response:", text);
     throw new Error("Invalid response format from AI");
@@ -50,7 +78,6 @@ const analyzeAndExplainDiagram = async (imageBuffer, mimeType) => {
 };
 
 const improveDiagram = async (imageBuffer, mimeType, currentMermaidCode, improvementPrompt) => {
-  const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite-preview" });
 
   const prompt = `You are an expert technical instructor. Review the provided image (which may contain diagrams, text, or math) and its current Mermaid representation:
   Current Mermaid Code:
@@ -79,14 +106,9 @@ const improveDiagram = async (imageBuffer, mimeType, currentMermaidCode, improve
     },
   };
 
-  const result = await model.generateContent([prompt, imagePart]);
-  const response = await result.response;
-  let text = response.text();
-
-  text = text.replace(/```json/gi, "").replace(/```/g, "").trim();
-
+  const text = await generateWithFallback([prompt, imagePart]);
   try {
-    return JSON.parse(text);
+    return parseJsonResponse(text);
   } catch (error) {
     console.error("Failed to parse JSON from AI response:", text);
     throw new Error("Invalid response format from AI");
@@ -94,17 +116,13 @@ const improveDiagram = async (imageBuffer, mimeType, currentMermaidCode, improve
 };
 
 const chatWithDiagram = async (question, diagramContext) => {
-  const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite-preview" });
-
   const prompt = `You are an expert in technical diagrams. Context:
 Mermaid Code: ${diagramContext.mermaidCode}
 Explanation: ${JSON.stringify(diagramContext.explanation)}
 
 Question: ${question}`;
 
-  const result = await model.generateContent(prompt);
-  const response = await result.response;
-  return response.text();
+  return generateWithFallback(prompt);
 };
 
 module.exports = {

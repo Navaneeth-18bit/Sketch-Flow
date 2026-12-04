@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../utils/api';
 import { auth, googleProvider } from '../utils/firebase';
-import { supabase } from '../utils/supabase';
 import {
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
@@ -40,22 +39,13 @@ const Login: React.FC = () => {
     };
 
     const finalizeUserSetup = async (user: any, selectedRole: string) => {
-        // 1. Set custom role claim in Firebase via backend
+        const token = await user.getIdToken();
         await api.post('/admin/set-initial-role', {
             uid: user.uid,
             role: selectedRole
+        }, {
+            headers: { Authorization: `Bearer ${token}` }
         });
-
-        // 2. Create teacher profile in Supabase (if teacher)
-        if (selectedRole === 'teacher' || selectedRole === 'admin') {
-            const { error: profileError } = await supabase
-                .from('teachers')
-                .insert([
-                    { teacher_id: user.uid, email: user.email, name: user.email?.split('@')[0] }
-                ]);
-
-            if (profileError) console.error('Supabase profile error:', profileError);
-        }
 
         // Force token refresh to get new claims
         await user.getIdToken(true);

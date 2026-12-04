@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useContext } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ThemeContext } from "../contexts/ThemeContext.jsx";
-import { api } from "../utils/api";
+import { api, getAuthHeaders } from "../utils/api";
 
 type Message = {
   id: string;
@@ -111,20 +111,18 @@ const ChatWindow: React.FC<{ activeSessionId?: string | null }> = ({ activeSessi
   };
 
   const sendToAI = async (userMessage: Message) => {
+    if (!activeSessionId) {
+      setMessages((prev) => [...prev, { id: Date.now().toString(), role: "assistant", content: "Please select or create a session first." }]);
+      return;
+    }
     setLoading(true);
 
     try {
-      // Map existing messages to the format Gemini expects for history
-      const history = messages.map(msg => ({
-        role: msg.role === "assistant" ? "model" : "user",
-        parts: [{ text: msg.content }]
-      }));
-
+      const headers = await getAuthHeaders();
       const { data } = await api.post("/chat", {
         message: userMessage.content,
-        history: history, // Sending history to enable "memory"
         sessionId: activeSessionId
-      });
+      }, { headers: headers || undefined });
 
       const aiMessage: Message = {
         id: Date.now().toString(),
@@ -135,6 +133,7 @@ const ChatWindow: React.FC<{ activeSessionId?: string | null }> = ({ activeSessi
       setMessages((prev) => [...prev, aiMessage]);
     } catch (error) {
       console.error(error);
+      setMessages((prev) => [...prev, { id: Date.now().toString(), role: "assistant", content: "Sorry, I could not get a response right now." }]);
     }
 
     setLoading(false);

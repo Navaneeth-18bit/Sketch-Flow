@@ -14,9 +14,11 @@ const checkRole = require("../middleware/checkRole");
 
 // Rate limit: 10 requests per minute per user
 const apiLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000, // 1 minute
-  max: 10,
-  message: { error: "Too many requests from this IP, please try again after a minute" },
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests, please try again after a minute" },
 });
 
 // Operations restricted to Teacher and Admin

@@ -6,7 +6,7 @@ import Login from "./components/login.tsx";
 import { ThemeContext } from "./contexts/ThemeContext.jsx";
 import { auth } from "./utils/firebase";
 import { onIdTokenChanged } from "firebase/auth";
-import { api, getAuthHeaders } from "./utils/api";
+import { api, getAuthHeaders, getNewSessionTitle } from "./utils/api";
 import RecentSessionsSidebar from "./components/RecentSessionsSidebar.tsx";
 import { MessageCircle, X } from "lucide-react";
 import Tooltip from "./components/Tooltip";
@@ -16,7 +16,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeSessionId, setActiveSessionId] = useState(() => localStorage.getItem("current_session_id"));
+  const [activeSessionId, setActiveSessionId] = useState(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [recentDiagrams, setRecentDiagrams] = useState([]);
 
@@ -35,7 +35,7 @@ function App() {
       if (!headers) return;
 
       const res = await api.post("/sessions/create", {
-        title: `Session ${new Date().toLocaleDateString()}`
+        title: getNewSessionTitle()
       }, {
         headers
       });
@@ -62,13 +62,46 @@ function App() {
   };
 
   useEffect(() => {
-    if (user && role === "teacher" && !activeSessionId) {
-      handleNewSession();
-    }
-    if (user && role === "teacher") {
-      fetchRecentDiagrams();
-    }
-  }, [user, role, activeSessionId]);
+    if (!user || (role !== "teacher" && role !== "admin")) return;
+
+    let cancelled = false;
+    const restoreSession = async () => {
+      try {
+        const headers = await getAuthHeaders();
+        if (!headers) return;
+
+        const { data: sessions } = await api.get("/sessions/list", { headers });
+        if (cancelled) return;
+
+        const savedSessionId = localStorage.getItem("current_session_id");
+        let sessionId = sessions.find((session) => session.session_id === savedSessionId)?.session_id
+          || sessions[0]?.session_id;
+
+        if (!sessionId && role === "teacher") {
+          const { data: session } = await api.post("/sessions/create", {
+            title: getNewSessionTitle()
+          }, { headers });
+          sessionId = session.session_id;
+        }
+
+        if (cancelled) return;
+        setActiveSessionId(sessionId);
+        if (sessionId) {
+          localStorage.setItem("current_session_id", sessionId);
+        } else {
+          localStorage.removeItem("current_session_id");
+        }
+      } catch (error) {
+        if (!cancelled) console.error("Failed to restore session", error);
+      }
+    };
+
+    restoreSession();
+    if (role === "teacher") fetchRecentDiagrams();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, role]);
 
   useEffect(() => {
     const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {

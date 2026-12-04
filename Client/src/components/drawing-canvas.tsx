@@ -38,7 +38,7 @@ import { ACTIONS } from "../constants";
 import Tooltip from "./Tooltip";
 import DiagramAnalysisModal from "./DiagramAnalysisModal";
 import { DiagramData } from "../types";
-import { api, getAuthHeaders, requireAuthHeaders } from "../utils/api";
+import { api, getAuthHeaders, getNewSessionTitle, requireAuthHeaders } from "../utils/api";
 import { getBoundingBox, renderToOffscreenCanvas } from "../utils/canvasUtils";
 import PagesSidebar from "./PagesSidebar";
 
@@ -1580,7 +1580,7 @@ const DrawingCanvas = forwardRef((props: CanvasProps, ref) => {
       let currentSessionId = activeSessionId || localStorage.getItem('current_session_id');
       if (!currentSessionId) {
         const sessionRes = await api.post("/sessions/create", {
-          title: `Session ${new Date().toLocaleDateString()}`
+          title: getNewSessionTitle()
         }, {
           headers: await requireAuthHeaders()
         });
